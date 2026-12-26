@@ -1,0 +1,4 @@
+Sensor Care
+If a temperature sensor shows no reading, check the cable, connector and power supply first.
+Clean proximity sensors weekly to remove dust and oil.
+Calibrate temperature sensors every six months against a reference thermometer.

@@ -1,0 +1,4 @@
+Conveyor Belt Maintenance
+Inspect belt tension weekly. A loose belt slips; an over-tight belt wears bearings.
+Check roller alignment every week. Misaligned rollers make the belt drift to one side.
+Lubricate roller bearings monthly with the grade given by the manufacturer.

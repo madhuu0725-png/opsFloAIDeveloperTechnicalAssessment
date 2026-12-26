@@ -1,0 +1,5 @@
+Safety Instructions
+Before any repair, stop the machine, isolate the power supply and apply lockout/tagout.
+Verify zero energy before touching moving parts.
+Wear gloves, safety glasses and safety shoes. Never remove guards while equipment runs.
+If you see smoke or sparks, press the emergency stop and inform the supervisor.

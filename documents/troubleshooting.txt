@@ -1,0 +1,4 @@
+Troubleshooting Guide
+Conveyor belt vibration: check belt tension, roller alignment, loose mounting bolts and worn bearings.
+Motor overheating: stop the motor, check for overload, blocked cooling vents and low supply voltage.
+Unusual grinding noise: inspect bearings and gears for wear and lack of lubrication.
