@@ -1,20 +1,17 @@
 import os
 import json
+from datetime import datetime, timezone
 from openai import OpenAI
 
-NO_ANSWER = "The knowledge base does not contain sufficient information."
 
-
-def answer(question: str, chunks: list[dict]) -> str:
-    if not chunks:
-        return json.dumps({"status": "insufficient_information", "message": NO_ANSWER}, indent=2)
+def answer(question: str, chunks: list[dict]) -> dict:
+    model_name = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 
     if not os.getenv("LLM_API_KEY"):
-        return json.dumps({
-            "status": "missing_api_key",
-            "message": "No API key - showing top retrieved text",
-            "top_chunk": chunks[0]["text"],
-        }, indent=2)
+        return {
+            "error": "LLM_API_KEY is missing",
+            "complaint": question,
+        }
 
     client = OpenAI(
         api_key=os.environ["LLM_API_KEY"],
@@ -22,36 +19,45 @@ def answer(question: str, chunks: list[dict]) -> str:
         timeout=30,
     )
 
-    context = "\n".join(f"[{c['source']}] {c['text']}" for c in chunks)
+    context = "\n".join(f"[{c['source']}] {c['text']}" for c in chunks) if chunks else "No matching manual context."
 
     system_prompt = (
-        "You are a technical maintenance assistant. Answer using ONLY the provided context. "
-        "Return a valid JSON object with the following keys: "
-        '"issue" (string), '
-        '"troubleshooting_steps" (list of strings), '
-        '"safety_precautions" (list of strings from context, or empty list if none), '
-        '"sources" (list of cited file names). '
-        f'If the context does not answer the question, return ONLY this JSON: {{"status": "insufficient_information", "message": "{NO_ANSWER}"}}. '
-        "Output raw JSON only without markdown code fences."
+        "You are an Industrial Maintenance Triage Assistant. Analyze the user's complaint using the provided context when applicable. "
+        "Return ONLY a valid JSON object with these exact keys:\n"
+        '- "category": string (e.g., "Mechanical", "Electrical", "Safety", "Thermal", or "General")\n'
+        '- "priority": string ("Low", "Medium", or "High")\n'
+        '- "reason": short one-sentence explanation of the issue\n'
+        '- "recommended_action": string with troubleshooting steps from the context if relevant, or general inspection advice\n'
+        '- "needs_review": boolean (true if High priority or not directly covered in the manual, false otherwise)\n'
+        '- "sources": list of cited filenames from the context (empty list if none)\n'
+        "Output raw JSON only without markdown fences."
     )
 
     response = client.chat.completions.create(
-        model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
+        model=model_name,
         temperature=0,
         messages=[
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
+            {"role": "user", "content": f"Context:\n{context}\n\nComplaint: {question}"},
         ],
     )
 
-    raw_output = response.choices[0].message.content.strip()
-
-    # Clean accidental ```json ... ``` wrappers and format cleanly
-    if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`").removeprefix("json").strip()
+    raw = response.choices[0].message.content.strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`").removeprefix("json").strip()
 
     try:
-        parsed = json.loads(raw_output)
-        return json.dumps(parsed, indent=2)
+        data = json.loads(raw)
     except json.JSONDecodeError:
-        return raw_output
+        data = {
+            "category": "General",
+            "priority": "Medium",
+            "reason": raw,
+            "needs_review": True,
+        }
+
+    # Add metadata fields matching the triage output format
+    data["complaint"] = question
+    data["engine"] = model_name
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+    return data
