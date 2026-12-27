@@ -128,7 +128,7 @@ if ask_button:
 
             st.divider()
             st.subheader("🤖 Assistant Response")
-            st.markdown(response)
+            st.json(response)
 
             # -----------------------------------
             # DISPLAY SOURCE DOCUMENTS
